@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DLC Coating Dashboard — UWinnipeg TUCAN</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f6f5f2;
+  --surface:#ffffff;
+  --border:#e2dfd8;
+  --border-mid:#ccc8c0;
+  --text:#1c1b18;
+  --muted:#6b6860;
+  --faint:#9c9890;
+  --accent:#2a5298;
+  --accent-bg:#edf2fb;
+  --green:#276f47;
+  --green-bg:#eaf4ee;
+  --red:#b03a2e;
+  --red-bg:#fcecea;
+  --amber:#7d5a00;
+  --amber-bg:#fdf5df;
+  --r:6px;--rlg:10px;
+}
+body{font-family:Georgia,serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+/* Layout */
+.shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden}
+.main{padding:24px 28px;min-width:0}
+/* Sidebar */
+.sb-head{padding:16px 14px 12px;border-bottom:1px solid var(--border)}
+.sb-head h1{font-size:14px;font-weight:normal;letter-spacing:.01em}
+.sb-head p{font-size:11px;color:var(--muted);margin-top:2px;font-family:system-ui,sans-serif}
+.sb-status{padding:8px 14px;font-size:11px;font-family:system-ui,sans-serif;border-bottom:1px solid var(--border)}
+.sb-search{padding:8px 10px;border-bottom:1px solid var(--border)}
+.sb-search input{width:100%;border:1px solid var(--border);border-radius:var(--r);padding:5px 9px;font-size:12px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text)}
+.sb-search input:focus{outline:none;border-color:var(--accent)}
+.sb-list{flex:1;overflow-y:auto}
+.sb-group{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:8px 14px 3px;font-family:system-ui,sans-serif}
+.sb-item{padding:8px 14px;cursor:pointer;border-left:3px solid transparent;transition:background .1s}
+.sb-item:hover{background:var(--bg)}
+.sb-item.active{background:var(--accent-bg);border-left-color:var(--accent)}
+.sb-item .sd{font-size:12px;color:var(--text)}
+.sb-item .sm{font-size:11px;color:var(--muted);margin-top:1px;font-family:system-ui,sans-serif}
+/* Badges */
+.badge{display:inline-block;font-size:10px;padding:1px 7px;border-radius:3px;font-family:system-ui,sans-serif;font-weight:500}
+.b-pass{background:var(--green-bg);color:var(--green)}
+.b-fail{background:var(--red-bg);color:var(--red)}
+.b-warn{background:var(--amber-bg);color:var(--amber)}
+.b-tbd{background:#eeece8;color:var(--muted)}
+/* Nav tabs */
+.nav{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px;gap:0}
+.nav-tab{padding:7px 14px;font-size:13px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-family:system-ui,sans-serif}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rlg);padding:18px 20px;margin-bottom:14px}
+.card-title{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:12px;font-family:system-ui,sans-serif}
+/* Overview table */
+.tbl{width:100%;border-collapse:collapse;font-family:system-ui,sans-serif;font-size:12px}
+.tbl th{text-align:left;padding:7px 10px;font-size:10px;color:var(--muted);border-bottom:1px solid var(--border);font-weight:normal;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tbody tr:hover td{background:var(--bg);cursor:pointer}
+/* Progress bar */
+.prog{height:3px;background:var(--border);border-radius:2px;margin-top:3px;overflow:hidden;width:60px}
+.prog-f{height:100%;border-radius:2px}
+/* Params grid */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pi .pk{font-size:11px;color:var(--faint);font-family:system-ui,sans-serif}
+.pi .pv{font-size:13px;margin-top:1px}
+/* Spec table */
+.stbl{width:100%;border-collapse:collapse}
+.stbl th{text-align:left;padding:0 8px 8px;font-size:10px;color:var(--muted);font-weight:normal;font-family:system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+.stbl td{padding:9px 8px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+.stbl tr:last-child td{border-bottom:none}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;flex-shrink:0}
+.d-pass{background:var(--green)}.d-fail{background:var(--red)}.d-warn{background:#d48a0a}.d-tbd{background:#ccc}
+/* Score */
+.score-row{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.score-c{width:60px;height:60px;border-radius:50%;border:2px solid var(--border-mid);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
+.score-c .sn{font-size:16px;font-weight:bold;line-height:1}
+.score-c .sl{font-size:9px;color:var(--muted);font-family:system-ui,sans-serif;margin-top:2px}
+.score-info h2{font-size:17px;font-weight:normal}
+.score-info p{font-size:12px;color:var(--muted);font-family:system-ui,sans-serif;margin-top:2px}
+/* Notes */
+.notes{background:var(--bg);border-left:3px solid var(--border-mid);padding:8px 12px;border-radius:0 var(--r) var(--r) 0;font-size:12px;color:var(--muted);font-family:system-ui,sans-serif;margin-top:12px}
+/* XRR chips */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:8px 12px}
+.chip .ck{font-size:10px;color:var(--faint);font-family:system-ui,sans-serif}
+.chip .cv{font-size:14px;margin-top:1px}
+/* Trend chart */
+.chart-wrap{overflow-x:auto}
+svg text{font-family:system-ui,sans-serif}
+/* Reload btn */
+.reload-btn{font-size:11px;padding:3px 10px;border:1px solid var(--border-mid);border-radius:var(--r);background:var(--surface);cursor:pointer;font-family:system-ui,sans-serif;color:var(--muted);float:right;margin-top:-2px}
+.reload-btn:hover{background:var(--bg)}
+/* Responsive */
+@media(max-width:680px){.shell{grid-template-columns:1fr}.sidebar{height:auto;position:static}.main{padding:14px}}
+.hidden{display:none!important}
+.empty{text-align:center;padding:40px;color:var(--muted);font-family:system-ui,sans-serif;font-size:13px}
+.link{color:var(--accent);text-decoration:underline;cursor:pointer;background:none;border:none;font-size:13px;font-family:system-ui,sans-serif;padding:0}
+/* Best candidates highlight */
+.best-row td{background:#fffdf0!important}
+</style>
+</head>
+<body>
+<div class="shell">
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-head">
+    <h1>DLC Coating Dashboard</h1>
+    <p>UWinnipeg · TUCAN experiment</p>
+  </div>
+  <div class="sb-status" id="sb-status">Loading data…</div>
+  <div class="sb-search">
+    <input type="text" id="search" placeholder="Search sessions…" oninput="renderSidebar()">
+  </div>
+  <div class="sb-list" id="sb-list"></div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="nav">
+    <div class="nav-tab active" onclick="switchTab('overview')">All sessions</div>
+    <div class="nav-tab" onclick="switchTab('trends')">Trends</div>
+    <div class="nav-tab" onclick="switchTab('best')">Best candidates</div>
+    <div class="nav-tab" onclick="switchTab('specs')">TUCAN targets</div>
+  </div>
+  <div id="tab-overview"></div>
+  <div id="tab-trends" class="hidden"></div>
+  <div id="tab-best" class="hidden"></div>
+  <div id="tab-specs" class="hidden"></div>
+  <div id="tab-session" class="hidden"></div>
+</main>
+</div>
+
+<script>
+// ── CONFIG ───────────────────────────────────────────────────────────────────
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSrKL00vrIs1Vkq-Szq9a0L_5Fp_f-I_tUrndkKo_-n0yGz3I2anCs0yDH5Lj5Mbv8APhKgP7Nlh-N5/pub?gid=1926286243&single=true&output=csv';
+
+// ── TUCAN SPECS ──────────────────────────────────────────────────────────────
+let specs = [
+  {key:'Thickness_nm',   label:'Thickness',           unit:'nm',      dir:'range', lo:100, hi:200,  notes:'~150 nm target', tbd:false},
+  {key:'Density_gcm3',   label:'Density (XRR)',        unit:'g/cm³',   dir:'min',   lo:2.5, hi:null, notes:'≥2.5 preferred; higher = more diamond-like', tbd:false},
+  {key:'sp3_pct',        label:'sp³ fraction',         unit:'%',       dir:'range', lo:40,  hi:70,   notes:'40–70% for DLC character', tbd:false},
+  {key:'Loss_coeff',     label:'Loss coefficient η',   unit:'×10⁻⁵',  dir:'max',   lo:null,hi:1,    notes:'η ≤ 1×10⁻⁵; aim 10⁻⁶', tbd:false},
+  {key:'Fermi_neV',      label:'Fermi potential',      unit:'neV',     dir:'neg',   lo:null,hi:null, notes:'~240 neV negative; more negative = better', tbd:false},
+  {key:'Roughness_nm',   label:'Surface roughness',    unit:'nm',      dir:'max',   lo:null,hi:5,    notes:'Low roughness critical for neutron guide', tbd:true},
+  {key:'Adhesion',       label:'Adhesion (tape test)', unit:'',        dir:'exact', lo:null,hi:null, notes:'Must pass — no delamination', tbd:false},
+];
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let sessions = [];
+let activeTab = 'overview';
+let activeSession = null;
+let lastFetch = null;
+
+// ── CSV FETCH & PARSE ────────────────────────────────────────────────────────
+async function fetchData() {
+  document.getElementById('sb-status').textContent = 'Fetching from Google Sheets…';
+  try {
+    const url = SHEET_CSV_URL + '&t=' + Date.now();
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const csv = await res.text();
+    sessions = parseCSV(csv);
+    lastFetch = new Date();
+    document.getElementById('sb-status').innerHTML =
+      `<span style="color:var(--green)">✓ ${sessions.length} sessions</span> · <span style="color:var(--faint)">${lastFetch.toLocaleTimeString()}</span> <button class="reload-btn" onclick="fetchData()">↻ Refresh</button>`;
+    renderAll();
+  } catch(e) {
+    document.getElementById('sb-status').innerHTML =
+      `<span style="color:var(--red)">Could not load sheet.</span> <button class="reload-btn" onclick="fetchData()">Retry</button>`;
+    // Load sample data so app is still useful
+    sessions = getSampleData();
+    renderAll();
+  }
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h => h.replace(/"/g,'').trim());
+  return lines.slice(1).map(line => {
+    const vals = parseCSVLine(line);
+    const obj = {};
+    headers.forEach((h,i) => { obj[h] = (vals[i]||'').trim(); });
+    // Normalize numeric fields
+    ['Thickness_nm','Density_gcm3','sp3_pct','Loss_coeff','Fermi_neV','Roughness_nm',
+     'Bias_V','DLC_Passes','Interlayer_Passes','Laser_HV_kV','Ion_Probe_eV'].forEach(k => {
+      if (obj[k] !== undefined) {
+        const n = parseFloat(obj[k]);
+        obj[k+'_num'] = isNaN(n) ? null : n;
+      }
+    });
+    // Normalize adhesion
+    if (obj.Adhesion) {
+      const a = obj.Adhesion.toLowerCase();
+      if (a.includes('pass') || a.includes('stick')) obj._adhesion = 'pass';
+      else if (a.includes('partial') || a.includes('corner') || a.includes('warn')) obj._adhesion = 'warn';
+      else if (a.includes('fail') || a.includes('delam')) obj._adhesion = 'fail';
+      else obj._adhesion = 'tbd';
+    } else { obj._adhesion = 'tbd'; }
+    return obj;
+  }).filter(r => r['Sample#'] || r['Date']);
+}
+
+function parseCSVLine(line) {
+  const result = []; let cur = ''; let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { inQ = !inQ; }
+    else if (c === ',' && !inQ) { result.push(cur); cur = ''; }
+    else { cur += c; }
+  }
+  result.push(cur);
+  return result;
+}
+
+// ── SCORING ──────────────────────────────────────────────────────────────────
+function evalSpec(sp, s) {
+  if (sp.key === 'Adhesion') {
+    const a = s._adhesion;
+    if (a === 'pass') return 'pass';
+    if (a === 'warn') return 'warn';
+    if (a === 'fail') return 'fail';
+    return 'tbd';
+  }
+  const val = s[sp.key+'_num'];
+  if (val === null || val === undefined) return 'tbd';
+  if (sp.tbd) return 'tbd';
+  if (sp.dir === 'range') return (val >= sp.lo && val <= sp.hi) ? 'pass' : 'fail';
+  if (sp.dir === 'max')   return val <= sp.hi ? 'pass' : 'fail';
+  if (sp.dir === 'min')   return val >= sp.lo ? 'pass' : 'fail';
+  if (sp.dir === 'neg')   return 'tbd'; // needs context
+  return 'tbd';
+}
+
+function scoreSession(s) {
+  let pass=0,fail=0,warn=0,tbd=0;
+  specs.forEach(sp => {
+    const r = evalSpec(sp,s);
+    if(r==='pass')pass++; else if(r==='fail')fail++; else if(r==='warn')warn++; else tbd++;
+  });
+  const scored = pass+fail+warn;
+  return {pass,fail,warn,tbd,pct: scored>0 ? Math.round(pass/scored*100) : null};
+}
+
+function scoreColor(pct) {
+  if(pct===null) return '#aaa';
+  if(pct>=75) return 'var(--green)';
+  if(pct>=40) return '#d48a0a';
+  return 'var(--red)';
+}
+
+function adhesionBadge(a) {
+  if(a==='pass') return '<span class="badge b-pass">stick</span>';
+  if(a==='warn') return '<span class="badge b-warn">partial</span>';
+  if(a==='fail') return '<span class="badge b-fail">delam</span>';
+  return '<span class="badge b-tbd">—</span>';
+}
+
+// ── SIDEBAR ──────────────────────────────────────────────────────────────────
+function renderSidebar() {
+  const q = (document.getElementById('search').value||'').toLowerCase();
+  const groups = {};
+  sessions.forEach(s => {
+    const yr = (s.Date||'').match(/\d{4}/)?.[0] || 'Other';
+    if(!groups[yr]) groups[yr]=[];
+    groups[yr].push(s);
+  });
+  let html = '';
+  Object.keys(groups).sort().reverse().forEach(yr => {
+    const items = groups[yr].filter(s =>
+      !q || (s.Date||'').toLowerCase().includes(q) ||
+      (s.Coating||'').toLowerCase().includes(q) ||
+      (s['Sample#']||'').toLowerCase().includes(q) ||
+      (s.Interlayer||'').toLowerCase().includes(q)
+    );
+    if(!items.length) return;
+    html += `<div class="sb-group">${yr}</div>`;
+    items.forEach(s => {
+      const sc = scoreSession(s);
+      const id = s['Sample#']||s.Date;
+      const isActive = activeSession === id;
+      let scoreBadge = '';
+      if(sc.pct!==null) {
+        const cls = sc.pct>=75?'b-pass':sc.pct>=40?'b-warn':'b-fail';
+        scoreBadge = `<span class="badge ${cls}" style="float:right">${sc.pct}%</span>`;
+      }
+      html += `<div class="sb-item${isActive?' active':''}" onclick="showSession('${id}')">
+        <div class="sd">${scoreBadge}${s.Date||'—'}</div>
+        <div class="sm">${s.Coating||'DLC'} · ${s.Bias_V||'—'}V · ${adhesionBadge(s._adhesion)}</div>
+      </div>`;
+    });
+  });
+  document.getElementById('sb-list').innerHTML = html || '<div class="empty">No sessions found</div>';
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab; activeSession = null;
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    t.classList.toggle('active', t.textContent.toLowerCase().includes(tab));
+  });
+  ['overview','trends','best','specs','session'].forEach(t =>
+    document.getElementById('tab-'+t).classList.toggle('hidden', t!==tab)
+  );
+  renderSidebar();
+  if(tab==='overview') renderOverview();
+  else if(tab==='trends') renderTrends();
+  else if(tab==='best') renderBest();
+  else if(tab==='specs') renderSpecs();
+}
+
+function showSession(id) {
+  activeSession = id;
+  const s = sessions.find(x => (x['Sample#']||x.Date) === id);
+  if(!s) return;
+  ['overview','trends','best','specs'].forEach(t =>
+    document.getElementById('tab-'+t).classList.add('hidden')
+  );
+  document.getElementById('tab-session').classList.remove('hidden');
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  renderSessionDetail(s);
+  renderSidebar();
+}
+
+// ── OVERVIEW ─────────────────────────────────────────────────────────────────
+function renderOverview() {
+  const rows = sessions.map(s => {
+    const sc = scoreSession(s);
+    const col = scoreColor(sc.pct);
+    const thk = s.Thickness_nm || '—';
+    const den = s.Density_gcm3 || '—';
+    const prog = sc.pct!==null
+      ? `<div class="prog"><div class="prog-f" style="width:${sc.pct}%;background:${col}"></div></div>`
+      : '';
+    const id = s['Sample#']||s.Date;
+    return `<tr onclick="showSession('${id}')">
+      <td style="color:var(--muted);font-size:11px">${s['Sample#']||'—'}</td>
+      <td>${s.Date||'—'}</td>
+      <td>${s.Coating||'DLC'}</td>
+      <td>${s.Interlayer||'—'}</td>
+      <td>${s.Bias_V||'—'}V</td>
+      <td>${s.Collimator||'—'}</td>
+      <td>${thk}${thk!=='—'?' nm':''}</td>
+      <td>${den}${den!=='—'?' g/cm³':''}</td>
+      <td>${adhesionBadge(s._adhesion)}</td>
+      <td>${prog}${sc.pct!==null?`<span style="font-size:11px;color:${col}">${sc.pct}%</span>`:''}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tab-overview').innerHTML = `
+    <p style="font-size:20px;margin-bottom:4px">All coating sessions</p>
+    <p style="font-size:12px;color:var(--muted);font-family:system-ui,sans-serif;margin-bottom:16px">${sessions.length} sessions loaded · click any row to view details</p>
+    <div class="card" style="padding:0;overflow-x:auto">
+      <table class="tbl">
+        <thead><tr>
+          <th>#</th><th>Date</th><th>Coating</th><th>Interlayer</th><th>Bias</th><th>Collimator</th><th>Thickness</th><th>Density</th><th>Adhesion</th><th>TUCAN score</th>
+        </tr></thead>
+        <tbody>${rows||'<tr><td colspan="10" class="empty">No sessions yet — add rows to your Google Sheet Summary tab</td></tr>'}</tbody>
+      </table>
+    </div>`;
+}
+
+// ── TRENDS ───────────────────────────────────────────────────────────────────
+function renderTrends() {
+  const withThk = sessions.filter(s => s.Thickness_nm_num !== null).slice(-20);
+  const withDen = sessions.filter(s => s.Density_gcm3_num !== null).slice(-20);
+
+  const makeSVG = (data, label, unit, color, lo, hi) => {
+    if(!data.length) return `<p style="color:var(--muted);font-size:13px;font-family:system-ui,sans-serif">No ${label} data yet</p>`;
+    const W=560,H=160,PL=40,PR=20,PT=16,PB=32;
+    const vals = data.map(d => d._val);
+    const allVals = [...vals, lo!==undefined?lo:Math.min(...vals), hi!==undefined?hi:Math.max(...vals)].filter(v=>v!==undefined&&v!==null);
+    const minV = Math.min(...allVals)*0.9, maxV = Math.max(...allVals)*1.1;
+    const xScale = i => PL + (i/(data.length-1||1))*(W-PL-PR);
+    const yScale = v => PT + (1-(v-minV)/(maxV-minV))*(H-PT-PB);
+    let path = data.map((d,i) => `${i===0?'M':'L'}${xScale(i).toFixed(1)},${yScale(d._val).toFixed(1)}`).join(' ');
+    let dots = data.map((d,i) => `<circle cx="${xScale(i).toFixed(1)}" cy="${yScale(d._val).toFixed(1)}" r="3.5" fill="${color}" stroke="white" stroke-width="1.5"/>`).join('');
+    let labels = data.map((d,i) => {
+      if(i%Math.ceil(data.length/6)!==0 && i!==data.length-1) return '';
+      return `<text x="${xScale(i).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9" fill="#9c9890">${(d.Date||'').split(',')[0]||d['Sample#']||''}</text>`;
+    }).join('');
+    let lines = '';
+    if(lo!==undefined) { const y=yScale(lo); lines+=`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="#2d7a4f" stroke-width="1" stroke-dasharray="4,3" opacity=".6"/><text x="${PL-2}" y="${y+4}" text-anchor="end" font-size="9" fill="#2d7a4f">${lo}</text>`; }
+    if(hi!==undefined) { const y=yScale(hi); lines+=`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="#b03a2e" stroke-width="1" stroke-dasharray="4,3" opacity=".6"/><text x="${PL-2}" y="${y+4}" text-anchor="end" font-size="9" fill="#b03a2e">${hi}</text>`; }
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px">
+      ${lines}
+      <path d="${path}" fill="none" stroke="${color}" stroke-width="2"/>
+      ${dots}${labels}
+      <text x="${PL}" y="${PT-4}" font-size="10" fill="${color}">${label} (${unit})</text>
+    </svg>`;
+  };
+
+  withThk.forEach(s => s._val = s.Thickness_nm_num);
+  withDen.forEach(s => s._val = s.Density_gcm3_num);
+
+  document.getElementById('tab-trends').innerHTML = `
+    <p style="font-size:20px;margin-bottom:4px">Trends over time</p>
+    <p style="font-size:12px;color:var(--muted);font-family:system-ui,sans-serif;margin-bottom:16px">How your key measurements are evolving run by run</p>
+    <div class="card">
+      <div class="card-title">Thickness (profilometer)</div>
+      <div class="chart-wrap">${makeSVG(withThk,'Thickness','nm','#2a5298',100,200)}</div>
+      <p style="font-size:11px;color:var(--faint);font-family:system-ui,sans-serif;margin-top:8px">Green dashed = TUCAN minimum (100nm) · Red dashed = TUCAN maximum (200nm)</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Density (XRR)</div>
+      <div class="chart-wrap">${makeSVG(withDen,'Density','g/cm³','#276f47',2.5,null)}</div>
+      <p style="font-size:11px;color:var(--faint);font-family:system-ui,sans-serif;margin-top:8px">Green dashed = minimum target (2.5 g/cm³). Higher = more diamond-like character.</p>
+    </div>`;
+}
+
+// ── BEST CANDIDATES ──────────────────────────────────────────────────────────
+function renderBest() {
+  const scored = sessions.map(s => ({s, sc:scoreSession(s)}))
+    .filter(x => x.sc.pct !== null)
+    .sort((a,b) => b.sc.pct - a.sc.pct)
+    .slice(0,10);
+
+  const rows = scored.map(({s,sc},i) => {
+    const col = scoreColor(sc.pct);
+    const id = s['Sample#']||s.Date;
+    return `<tr class="${i<3?'best-row':''}" onclick="showSession('${id}')">
+      <td style="font-weight:500;color:var(--muted)">${i+1}</td>
+      <td>${s.Date||'—'}</td>
+      <td>${s.Coating||'DLC'}</td>
+      <td>${s.Bias_V||'—'}V</td>
+      <td>${s.DLC_Passes||'—'}</td>
+      <td>${s.Thickness_nm||'—'}${s.Thickness_nm?' nm':''}</td>
+      <td>${s.Density_gcm3||'—'}${s.Density_gcm3?' g/cm³':''}</td>
+      <td>${adhesionBadge(s._adhesion)}</td>
+      <td><span style="color:${col};font-weight:500">${sc.pct}%</span> <span style="font-size:11px;color:var(--faint)">(${sc.pass}/${sc.pass+sc.fail+sc.warn})</span></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tab-best').innerHTML = `
+    <p style="font-size:20px;margin-bottom:4px">Best candidates for TUCAN</p>
+    <p style="font-size:12px;color:var(--muted);font-family:system-ui,sans-serif;margin-bottom:16px">Sessions ranked by how closely they meet your TUCAN targets · highlighted rows are top 3</p>
+    <div class="card" style="padding:0;overflow-x:auto">
+      <table class="tbl">
+        <thead><tr><th>Rank</th><th>Date</th><th>Coating</th><th>Bias</th><th>Passes</th><th>Thickness</th><th>Density</th><th>Adhesion</th><th>TUCAN score</th></tr></thead>
+        <tbody>${rows||'<tr><td colspan="9" class="empty">Not enough data yet to rank. Add measurements to your Summary sheet.</td></tr>'}</tbody>
+      </table>
+    </div>
+    <p style="font-size:12px;color:var(--muted);font-family:system-ui,sans-serif;margin-top:12px">Only sessions with at least one measurement are ranked. As you add Raman sp³, loss coefficient, and other results, rankings will update automatically.</p>`;
+}
+
+// ── SPECS ────────────────────────────────────────────────────────────────────
+function renderSpecs() {
+  const rows = specs.map((sp,i) => {
+    let t = sp.tbd ? '<span class="badge b-tbd">TBD</span>' : '';
+    let tStr = sp.dir==='range'?`${sp.lo}–${sp.hi} ${sp.unit}`:
+               sp.dir==='max'?`≤ ${sp.hi} ${sp.unit}`:
+               sp.dir==='min'?`≥ ${sp.lo} ${sp.unit}`:
+               sp.dir==='neg'?'As negative as possible':'Pass/fail';
+    return `<tr>
+      <td style="font-weight:500">${sp.label} ${t}</td>
+      <td style="font-family:system-ui,sans-serif;font-size:12px">${tStr}</td>
+      <td style="font-size:12px;color:var(--muted);font-family:system-ui,sans-serif">${sp.notes}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tab-specs').innerHTML = `
+    <p style="font-size:20px;margin-bottom:4px">TUCAN target specifications</p>
+    <p style="font-size:12px;color:var(--muted);font-family:system-ui,sans-serif;margin-bottom:16px">These are used to score every session. TBD = not yet defined, not scored.</p>
+    <div class="card">
+      <table class="stbl">
+        <thead><tr><th>Parameter</th><th>Target</th><th>Notes</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Column names for your Summary Google Sheet</div>
+      <p style="font-size:12px;font-family:system-ui,sans-serif;color:var(--muted);margin-bottom:10px">Copy this as your header row (row 1) in the Summary tab:</p>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;font-family:monospace;font-size:12px;line-height:1.8;word-break:break-all">
+        Sample# | Date | Coating | Interlayer | Bias_V | DLC_Passes | Interlayer_Passes | Collimator | Substrate | Thickness_nm | Adhesion | Density_gcm3 | sp3_pct | Loss_coeff | Fermi_neV | Roughness_nm | Laser_HV_kV | Vacuum_Pressure | Ion_Probe_eV | Notes
+      </div>
+    </div>`;
+}
+
+// ── SESSION DETAIL ────────────────────────────────────────────────────────────
+function renderSessionDetail(s) {
+  const sc = scoreSession(s);
+  const col = scoreColor(sc.pct);
+  const specRows = specs.map(sp => {
+    const status = evalSpec(sp,s);
+    const dotCls = {pass:'d-pass',fail:'d-fail',warn:'d-warn',tbd:'d-tbd'}[status];
+    let val = '—';
+    if(sp.key==='Adhesion') val = s.Adhesion||'—';
+    else if(s[sp.key]) val = s[sp.key] + (sp.unit?' '+sp.unit:'');
+    let tgt = sp.dir==='range'?`${sp.lo}–${sp.hi} ${sp.unit}`:
+              sp.dir==='max'?`≤ ${sp.hi} ${sp.unit}`:
+              sp.dir==='min'?`≥ ${sp.lo} ${sp.unit}`:
+              sp.dir==='neg'?'as negative as possible':'pass';
+    return `<tr>
+      <td><span class="dot ${dotCls}"></span>${sp.label}</td>
+      <td style="font-family:system-ui,sans-serif">${val}</td>
+      <td style="font-size:12px;color:var(--muted);font-family:system-ui,sans-serif">${tgt}</td>
+      <td style="font-size:12px;color:var(--faint);font-family:system-ui,sans-serif">${sp.notes}</td>
+    </tr>`;
+  }).join('');
+
+  const params = [
+    ['Bias voltage', s.Bias_V ? s.Bias_V+'V' : '—'],
+    ['DLC passes', s.DLC_Passes||'—'],
+    ['Interlayer passes', s.Interlayer_Passes||'—'],
+    ['Collimator', s.Collimator||'—'],
+    ['Substrate', s.Substrate||'—'],
+    ['Laser HV', s.Laser_HV_kV ? s.Laser_HV_kV+' kV' : '—'],
+    ['Vacuum pressure', s.Vacuum_Pressure||'—'],
+    ['Ion probe energy', s.Ion_Probe_eV ? s.Ion_Probe_eV+' eV' : '—'],
+  ];
+
+  const scoreCircle = sc.pct !== null
+    ? `<div class="score-c" style="border-color:${col}"><span class="sn" style="color:${col}">${sc.pct}%</span><span class="sl">${sc.pass}/${sc.pass+sc.fail+sc.warn}</span></div>`
+    : `<div class="score-c"><span class="sn" style="color:#aaa">—</span><span class="sl">no data</span></div>`;
+
+  document.getElementById('tab-session').innerHTML = `
+    <div class="score-row">
+      ${scoreCircle}
+      <div class="score-info">
+        <h2>${s.Date||'—'} · ${s.Coating||'DLC'}</h2>
+        <p>Sample #${s['Sample#']||'—'} · ${s.Interlayer||'no interlayer'} · ${s.Bias_V||'—'}V · ${s.DLC_Passes||'—'} DLC passes</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Run parameters</div>
+      <div class="pgrid">${params.map(([k,v])=>`<div class="pi"><div class="pk">${k}</div><div class="pv">${v}</div></div>`).join('')}</div>
+      ${s.Notes?`<div class="notes">${s.Notes}</div>`:''}
+    </div>
+    <div class="card">
+      <div class="card-title">TUCAN spec check</div>
+      <table class="stbl">
+        <thead><tr><th>Parameter</th><th>Measured</th><th>Target</th><th>Notes</th></tr></thead>
+        <tbody>${specRows}</tbody>
+      </table>
+    </div>`;
+}
+
+// ── SAMPLE DATA (fallback) ────────────────────────────────────────────────────
+function getSampleData() {
+  return [
+    {'Sample#':'1','Date':'Oct 28–29, 2025','Coating':'DLC','Interlayer':'none','Bias_V':'100','DLC_Passes':'20','Collimator':'rect','Substrate':'Si','Thickness_nm':'160','Adhesion':'pass','Density_gcm3':'2.341','Notes':'150–170nm, sticks','_adhesion':'pass','Thickness_nm_num':160,'Density_gcm3_num':2.341},
+    {'Sample#':'3','Date':'Oct 15–16, 2025','Coating':'DLC','Interlayer':'none','Bias_V':'100','DLC_Passes':'18','Collimator':'rect','Substrate':'Si','Thickness_nm':'80','Adhesion':'pass','Density_gcm3':'2.41','Notes':'75–85nm stick','_adhesion':'pass','Thickness_nm_num':80,'Density_gcm3_num':2.41},
+    {'Sample#':'5','Date':'Oct 3–6, 2024','Coating':'DLC','Interlayer':'none','Bias_V':'200','DLC_Passes':'20','Collimator':'old circle','Substrate':'Si','Thickness_nm':'30','Adhesion':'pass','Density_gcm3':'2.73','Notes':'30–35nm','_adhesion':'pass','Thickness_nm_num':30,'Density_gcm3_num':2.73},
+    {'Sample#':'11','Date':'Sep 11, 2025','Coating':'DLC','Interlayer':'none','Bias_V':'0','DLC_Passes':'11','Collimator':'oval','Substrate':'Si','Thickness_nm':'30','Adhesion':'pass','Density_gcm3':'2.809','Notes':'30nm sticks','_adhesion':'pass','Thickness_nm_num':30,'Density_gcm3_num':2.809},
+    {'Sample#':'14','Date':'Dec 3, 2025','Coating':'Cr+DLC','Interlayer':'Cr','Bias_V':'100','DLC_Passes':'19','Interlayer_Passes':'5','Collimator':'rect','Substrate':'Si','Thickness_nm':'130','Adhesion':'pass','Density_gcm3':'','Notes':'110–150nm, passed tape test','_adhesion':'pass','Thickness_nm_num':130,'Density_gcm3_num':null},
+  ];
+}
+
+// ── RENDER ALL ────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderSidebar();
+  renderOverview();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+fetchData();
+</script>
+</body>
+</html>
